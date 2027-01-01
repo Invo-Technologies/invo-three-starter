@@ -57,3 +57,12 @@ describe("wordWatcher", () => {
     expect(typed("o")).toBe(true);
   });
 });
+
+describe("Gem packs", () => {
+  it("cost at least INVO's $2.99 card minimum and show the Gems INVO credits (10 per dollar)", () => {
+    for (const pack of economy.premium.packs) {
+      expect(Number(pack.usdAmount), pack.id).toBeGreaterThanOrEqual(2.99);
+      expect(pack.amount, pack.id).toBe(Number(pack.usdAmount) * 10);
+    }
+  });
+});

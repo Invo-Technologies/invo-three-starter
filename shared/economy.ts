@@ -6,8 +6,11 @@
  *   through INVO's hosted checkout; INVO holds it. Its name should match the currency you
  *   created in the INVO console.
  * - SOFT currency ("Shards") is earned by playing and kept in your server's own ledger.
- * - Items cost one or the other. When a player spends Gems, INVO splits the sale 90% to
- *   you and 10% to INVO automatically; nothing here needs to do that maths.
+ * - Items cost one or the other. When a player spends Gems, 95% of the price is yours and 5%
+ *   is INVO's fee. INVO works it out; nothing here needs to do that maths.
+ * - A Gem pack costs at least $2.99: INVO refuses a smaller card purchase. `amount` is only
+ *   the number shown on the pack. INVO credits 10 Gems per dollar, unless your currency has
+ *   another rate, so keep the two in step.
  */
 import type { GameEconomyConfig } from "@invonetwork/web-sdk/game";
 
@@ -23,8 +26,8 @@ export const economy: GameEconomyConfig = {
   premium: {
     name: "Gems",
     packs: [
-      { id: "gems_small", name: "Handful of Gems", usdAmount: "0.99", amount: 100 },
-      { id: "gems_large", name: "Chest of Gems", usdAmount: "4.99", amount: 550, badge: "Best value" },
+      { id: "gems_small", name: "Handful of Gems", usdAmount: "3.00", amount: 30 },
+      { id: "gems_large", name: "Chest of Gems", usdAmount: "10.00", amount: 100 },
     ],
   },
   soft: {
