@@ -57,7 +57,7 @@ Out of the box the game uses INVO's **public demo key**, which is in `server/inv
    - Add its two values to the Secrets: `LOGIN_CLIENT_ID` and `LOGIN_CLIENT_SECRET`.
    - Another OpenID Connect provider? Set `LOGIN_ISSUER` too. Your own accounts? Return your player in `authenticate` in `server/invo.ts`.
    - Try it before you deploy: it works with the demo key too, in its own browser tab (not in Replit's preview frame).
-5. Add a new, empty PostgreSQL database (`DATABASE_URL`) so the ledger survives redeploys, then **Deploy**. The live game needs its own: the server refuses a database or `.data/` folder that holds test data.
+5. First deploy: add a new PostgreSQL database (`DATABASE_URL`) so the ledger survives redeploys, then **Deploy**. The live game needs its own, separate from your test data. Already live? Keep the database you have: your players are in it.
 
 The SDK picks production from your key, and your copy's project ID links it to your INVO account.
 
