@@ -84,7 +84,14 @@ export function createLogin(options: {
 
   const callbackUrl = (req: IncomingMessage) => `${options.publicUrl ?? `http://${req.headers.host ?? "localhost"}`}/auth/callback`;
 
-  async function start(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  async function start(req: IncomingMessage, res: ServerResponse, query: URLSearchParams): Promise<void> {
+    // The provider comes back to the public address, and so must the cookies. Players on a second
+    // domain go there first (once: a proxy may show another host than the player's browser).
+    if (options.publicUrl && !query.has("here")) {
+      const forwarded = req.headers["x-forwarded-host"];
+      const host = String(forwarded ?? req.headers.host ?? "").split(",")[0]!.trim().toLowerCase();
+      if (host !== new URL(options.publicUrl).host) return redirect(res, `${new URL(options.publicUrl).origin}/auth/login?here=1`, []);
+    }
     const { authorization_endpoint } = await discover();
     const step = { state: random(), nonce: random(), verifier: random() };
     const url = new URL(authorization_endpoint);
@@ -140,15 +147,15 @@ export function createLogin(options: {
     signInUrl: ready ? "/auth/login" : undefined,
     problem: !ready && (clientId || clientSecret) ? `add ${clientId ? "LOGIN_CLIENT_SECRET" : "LOGIN_CLIENT_ID"} too` : null,
     async handle(req, res) {
-      const url = new URL(req.url ?? "/", "http://game");
-      if (!url.pathname.startsWith("/auth/")) return false;
+      const [path = "/", query = ""] = (req.url ?? "/").split("?");
+      if (!path.startsWith("/auth/")) return false;
       try {
-        if (url.pathname === "/auth/logout" && req.method === "POST") {
+        if (path === "/auth/logout" && req.method === "POST") {
           res.writeHead(204, { "set-cookie": cookie(loginCookie, "", 0) }).end();
-        } else if (ready && url.pathname === "/auth/login" && req.method === "GET") {
-          await start(req, res);
-        } else if (ready && url.pathname === "/auth/callback" && req.method === "GET") {
-          await finish(req, res, url.searchParams);
+        } else if (ready && path === "/auth/login" && req.method === "GET") {
+          await start(req, res, new URLSearchParams(query));
+        } else if (ready && path === "/auth/callback" && req.method === "GET") {
+          await finish(req, res, new URLSearchParams(query));
         } else {
           res.writeHead(404).end("Not found");
         }

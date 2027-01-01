@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AddressInfo } from "node:net";
+import { connect, type AddressInfo } from "node:net";
 import { newDb } from "pg-mem";
 import { createApp, type App } from "../server/app.js";
 import { INVO_DEMO_KEY, publicUrlFrom } from "../server/invo.js";
@@ -173,6 +173,17 @@ describe("player sign-in", () => {
     expect((await get("/auth/logout", { method: "POST" })).headers.getSetCookie().join()).toContain("Max-Age=0");
   });
 
+  it("starts at the public address when the player is on another domain, and only once", async () => {
+    const p = withProvider();
+    const get = await boot({ ...LIVE, ...LOGIN, PUBLIC_URL: "https://game.example.com" }, p.fetchImpl);
+    const go = async (path: string, host?: string) => (await get(path, { redirect: "manual", headers: host ? { "x-forwarded-host": host } : {} })).headers.get("location");
+    expect(await go("/auth/login", "www.example.org")).toBe("https://game.example.com/auth/login?here=1");
+    expect(await go("/auth/login")).toBe("https://game.example.com/auth/login?here=1");
+    for (const at of [await go("/auth/login", "game.example.com"), await go("/auth/login?here=1", "www.example.org")]) {
+      expect(new URL(at!).searchParams.get("redirect_uri")).toBe("https://game.example.com/auth/callback");
+    }
+  });
+
   it.each([
     ["an unverified email", { email_verified: false }, {}],
     ["a token for another app", { aud: "other" }, {}],
@@ -184,6 +195,23 @@ describe("player sign-in", () => {
     const get = await boot({ ...LIVE, ...LOGIN }, p.fetchImpl);
     const { back, cookie } = await login(get, p.sent, change);
     expect([back.status, cookie]).toEqual([400, ""]);
+  });
+});
+
+describe("requests that make no sense", () => {
+  it("get an answer, and the server goes on", async () => {
+    const get = await boot({ LOGIN_CLIENT_ID: "cid", LOGIN_CLIENT_SECRET: "csec" }, fakeInvo().fetchImpl);
+    const { port } = app!.httpServer.address() as AddressInfo;
+    const raw = (line: string, host = "x") => new Promise<string>((resolve, reject) => {
+      let got = "";
+      const socket = connect(port, "127.0.0.1", () => socket.write(`${line} HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\n\r\n`));
+      socket.on("data", (d) => (got += String(d))).on("end", () => resolve(got)).on("error", reject);
+    });
+    for (const line of ["GET //", "GET ///auth/", "GET http://[", "GET /%00", "GET /auth/callback?%ZZ", "GET /auth/login//", "GET /%ZZ"]) {
+      expect(await raw(line), line).toMatch(/^HTTP\/1\.1 \d{3} /);
+    }
+    expect(await raw("GET /api/invo/health", "a b")).toMatch(/^HTTP\/1\.1 400 /);
+    expect((await get("/api/invo/health")).status).toBe(200);
   });
 });
 
