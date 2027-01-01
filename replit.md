@@ -16,14 +16,16 @@ A Three.js + TypeScript game with INVO's economy wired in. Read this before chan
 2. **The server decides balances and ownership.** In the browser, read `economy.wallet`, `economy.owns(id)` and `economy.quantity(id)`.
 3. **Gems are credited only by INVO's signed webhook** (`POST /api/invo/webhook`). Never credit from a checkout return URL.
 4. **Prices and items come from `shared/economy.ts`.**
-5. **Keep the demo key working.** `INVO_DEMO_KEY` in `server/invo.ts` is public by design. Going live means setting the two Secrets, and nothing else.
+5. **Keep the demo key working.** `INVO_DEMO_KEY` in `server/invo.ts` is public by design. Going live means the player sign-in first (`server/login.ts`), then the two Secrets. See README.md.
+6. **The server says who the player is.** `authenticate` in `server/invo.ts` returns the signed-in player. Never return an email that the browser sent or that nobody verified.
 
 ## Where INVO is wired in (search for `INVO:` comments)
 
 | File | What it does |
 |---|---|
 | `server/invo.ts` | Demo key, `registerProject` on every start, `invoGameServerFromEnv` |
-| `server/app.ts` | Mounts the INVO routes and serves the game |
+| `server/login.ts` | The game's own player sign-in at `/auth`, which `authenticate` reads |
+| `server/app.ts` | Mounts the INVO routes and the sign-in, and serves the game |
 | `server/store.ts` | The ledger: Postgres if `DATABASE_URL` is set, else `.data/` |
 | `shared/economy.ts` | Currencies, Gem packs, items |
 | `src/main.ts` | `installInvo(...)`, the pause while dialogs are open, `economy.earn(...)`, the loyalty event |

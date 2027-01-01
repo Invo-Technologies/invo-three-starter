@@ -1,6 +1,7 @@
 /**
  * INVO: connects this game to INVO. Out of the box it runs on INVO's public demo sandbox, so a
- * fresh fork works with no setup. Going live is two Secrets and nothing else in the code:
+ * fresh fork works with no setup. Going live: your own player sign-in first (server/login.ts),
+ * then these two Secrets:
  *
  *   INVO_GAME_SECRET     your game secret from the INVO console (replaces the demo key)
  *   INVO_WEBHOOK_SECRET  your webhook signing secret from the INVO console
@@ -18,6 +19,7 @@ import {
   type InvoGameServerSetup,
 } from "@invonetwork/web-sdk/game-server";
 import { economy } from "../shared/economy.js";
+import type { Login } from "./login.js";
 
 /**
  * INVO's public demo key. It is safe in source by design: it only reaches a sandbox-locked demo
@@ -51,6 +53,8 @@ export async function connectInvo(options: {
   env: Record<string, string | undefined>;
   store: GameStore;
   root: string;
+  /** The game's own sign-in. INVO asks it who the player is. */
+  login: Pick<Login, "authenticate" | "signInUrl">;
   log?: (message: string) => void;
   /** Tests only: stands in for INVO. */
   fetch?: typeof fetch;
@@ -92,6 +96,10 @@ export async function connectInvo(options: {
     economy,
     env: { ...env, INVO_GAME_SECRET: gameSecret, ...(publicUrl ? { PUBLIC_URL: publicUrl } : {}) },
     store,
+    // INVO: who the player is. Required with a live key. Have your own accounts? Read your
+    // session from the request here and return { email, name }, or null when nobody is signed in.
+    authenticate: options.login.authenticate,
+    signInUrl: options.login.signInUrl,
     projectFile,
     ...(webhookSecret ? { webhookSecret } : {}),
     ...(options.fetch ? { fetch: options.fetch } : {}),

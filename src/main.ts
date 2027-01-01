@@ -40,6 +40,10 @@ const input = new Input(root);
 const invo = installInvo({ renderer: world.renderer, container: root });
 const { economy } = invo;
 celebrateFirstSale(economy, () => invo.ui);
+// Signing out of the shop also signs out of the game's own login (server/login.ts).
+economy.on("session", (who) => {
+  if (!who) void fetch("/auth/logout", { method: "POST" }).catch(() => undefined);
+});
 // INVO: purchases appear in the world (see items.ts).
 const items = attachItems(economy, player);
 

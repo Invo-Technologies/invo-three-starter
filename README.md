@@ -52,9 +52,14 @@ Out of the box the game uses INVO's **public demo key**, which is in `server/inv
 1. Create your game in the [INVO console](https://console.invo.network) and copy its **game secret** and **webhook signing secret**.
 2. In Replit, open **Tools → Secrets** and add `INVO_GAME_SECRET` and `INVO_WEBHOOK_SECRET`.
 3. In the INVO console, set the webhook URL to `https://<your-app>.replit.app/api/invo/webhook`.
-4. Add a PostgreSQL database (`DATABASE_URL`) so the ledger survives redeploys, then **Deploy**.
+4. Set up your own player sign-in. With a live key INVO has to hear from **your server** who the player is, and `server/login.ts` does that with Google:
+   - In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of the type *Web application*. Its redirect URI is `https://<your-app>.replit.app/auth/callback`.
+   - Add its two values to the Secrets: `LOGIN_CLIENT_ID` and `LOGIN_CLIENT_SECRET`.
+   - Another OpenID Connect provider? Set `LOGIN_ISSUER` too. Your own accounts? Return your player in `authenticate` in `server/invo.ts`.
+   - Try it before you deploy: it works with the demo key too, in its own browser tab (not in Replit's preview frame).
+5. Add a PostgreSQL database (`DATABASE_URL`) so the ledger survives redeploys, then **Deploy**.
 
-No code changes: the SDK picks production from your key, and your copy's project ID links it to your INVO account.
+The SDK picks production from your key, and your copy's project ID links it to your INVO account.
 
 ## Make it yours
 

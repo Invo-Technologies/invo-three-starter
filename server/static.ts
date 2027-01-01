@@ -70,6 +70,6 @@ export function serveStatic(dir: string) {
       res.end();
       return;
     }
-    createReadStream(file).pipe(res);
+    createReadStream(file).on("error", () => res.destroy()).pipe(res);
   };
 }
